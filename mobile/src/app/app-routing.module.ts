@@ -13,6 +13,11 @@ const routes: Routes = [
     loadChildren: () => import('./pages/registro/registro.module').then(m => m.RegistroPageModule)
   },
   {
+    path: 'recuperar-contrasena',
+    loadChildren: () =>
+      import('./pages/recuperar-contrasena/recuperar-contrasena.module').then(m => m.RecuperarContrasenaPageModule)
+  },
+  {
     path: '',
     component: ShellPage,
     canActivate: [authGuard],

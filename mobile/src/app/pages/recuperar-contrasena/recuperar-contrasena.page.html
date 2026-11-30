@@ -1,0 +1,331 @@
+<ion-content>
+  <main class="recuperar-wrap">
+
+    <!-- Brillo radial decorativo -->
+    <div class="glow-aura" aria-hidden="true"></div>
+
+    <!-- Barra superior con botón volver al login y marca -->
+    <header class="top-bar">
+      <a routerLink="/login" class="back-btn" aria-label="Volver al login">
+        <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+        <span>Volver al login</span>
+      </a>
+      <div class="brand-mini">
+        <img src="assets/brand/logo-skyway.png" alt="SkyWay Aerolínea Chilena Integral" class="brand-mini-logo" />
+      </div>
+    </header>
+
+    <!-- Intro Copy -->
+    <div class="intro">
+      <span class="eyebrow">SEGURIDAD DE CUENTA</span>
+      <h1>Recuperar contraseña</h1>
+      <p *ngIf="paso === 'solicitar'">
+        Ingresa el correo electrónico de tu cuenta SkyWay para recibir un token temporal de recuperación.
+      </p>
+      <p *ngIf="paso === 'restablecer'">
+        Ingresa el token recibido en tu correo y define tu nueva contraseña de acceso.
+      </p>
+    </div>
+
+    <!-- Panel Card -->
+    <section class="card recuperar-panel reveal" aria-label="Recuperación de contraseña">
+      <div class="panel-header">
+        <h2>{{ paso === 'solicitar' ? 'Solicitar token de acceso' : 'Restablecer contraseña' }}</h2>
+        <p class="panel-sub" *ngIf="paso === 'solicitar'">
+          Te enviaremos un token de un solo uso válido por 15 minutos.
+        </p>
+        <p class="panel-sub" *ngIf="paso === 'restablecer'">
+          Completa los datos para actualizar tu contraseña de forma segura.
+        </p>
+      </div>
+
+      <!-- Mensaje neutro recibido tras solicitar token -->
+      <div *ngIf="infoMensaje && !restablecidoExitoso" class="info-banner" role="status">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+        <div>
+          <strong>Revisa tu bandeja de entrada</strong>
+          <span>{{ infoMensaje }}</span>
+        </div>
+      </div>
+
+      <!-- Banner de Éxito -->
+      <div *ngIf="restablecidoExitoso" class="success-banner" role="status">
+        <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+        <div>
+          <strong>¡Contraseña actualizada!</strong>
+          <span>Ya puedes iniciar sesión con tu nueva contraseña.</span>
+        </div>
+      </div>
+
+      <!-- Paso 1: Solicitar recuperación -->
+      <form *ngIf="paso === 'solicitar'" [formGroup]="solicitarForm" (ngSubmit)="solicitar()" novalidate>
+        <div class="form-field-group">
+          <label class="field-label" for="rec-correo-input">
+            <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+            Correo electrónico
+          </label>
+          <div
+            class="input-container"
+            [class.has-error]="solicitarForm.controls.correoElectronico.touched && solicitarForm.controls.correoElectronico.invalid"
+          >
+            <ion-input
+              id="rec-correo-input"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              formControlName="correoElectronico"
+              (ionInput)="onCorreoInput($event)"
+              placeholder="tu.correo@ejemplo.cl"
+              [maxlength]="100"
+            ></ion-input>
+          </div>
+          <span class="field-hint">Ingresa el correo asociado a tu cuenta de pasajero.</span>
+          <div
+            class="field-error-message"
+            *ngIf="solicitarForm.controls.correoElectronico.touched && solicitarForm.controls.correoElectronico.errors?.['required']"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>El correo electrónico es obligatorio.</span>
+          </div>
+          <div
+            class="field-error-message"
+            *ngIf="solicitarForm.controls.correoElectronico.touched && (solicitarForm.controls.correoElectronico.errors?.['email'] || solicitarForm.controls.correoElectronico.errors?.['maxlength'])"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>Ingresa una dirección de correo válida (máximo 100 caracteres).</span>
+          </div>
+        </div>
+
+        <div class="error general-error" role="alert" *ngIf="error">
+          <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+          <span>{{ error }}</span>
+        </div>
+
+        <ion-button
+          type="submit"
+          expand="block"
+          class="btn-recuperar-submit"
+          [disabled]="busy || solicitarForm.invalid"
+        >
+          <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+          <span *ngIf="!busy">Enviar token de recuperación</span>
+          <ion-icon *ngIf="!busy" name="arrow-forward-outline" slot="end" aria-hidden="true"></ion-icon>
+        </ion-button>
+
+        <div class="step-switch-row">
+          <button type="button" class="link-btn" (click)="irAPasoRestablecer()">
+            Ya tengo un token recibido
+          </button>
+        </div>
+      </form>
+
+      <!-- Paso 2: Restablecer contraseña con token -->
+      <form *ngIf="paso === 'restablecer'" [formGroup]="restablecerForm" (ngSubmit)="restablecer()" novalidate>
+        <!-- Token -->
+        <div class="form-field-group">
+          <label class="field-label" for="rec-token-input">
+            <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+            Token de seguridad
+          </label>
+          <div
+            class="input-container"
+            [class.has-error]="restablecerForm.controls.token.touched && restablecerForm.controls.token.invalid"
+          >
+            <ion-input
+              id="rec-token-input"
+              type="text"
+              autocomplete="one-time-code"
+              formControlName="token"
+              (ionInput)="onTokenInput($event)"
+              placeholder="Pega el token aquí"
+              [maxlength]="128"
+              aria-describedby="token-hint"
+            ></ion-input>
+          </div>
+          <span class="field-hint" id="token-hint">Pega el token recibido en tu correo.</span>
+          <div
+            class="field-error-message"
+            *ngIf="restablecerForm.controls.token.touched && restablecerForm.controls.token.errors?.['required']"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>El token es obligatorio.</span>
+          </div>
+          <div
+            class="field-error-message"
+            *ngIf="restablecerForm.controls.token.touched && restablecerForm.controls.token.errors?.['pattern']"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>El token debe tener entre 32 y 128 caracteres alfanuméricos, guion o guion bajo.</span>
+          </div>
+        </div>
+
+        <!-- Nueva contraseña -->
+        <div class="form-field-group">
+          <label class="field-label" for="rec-nueva-pass-input">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            Nueva contraseña
+          </label>
+          <div
+            class="input-container password-input-container"
+            [class.has-error]="restablecerForm.controls.nuevaContrasena.touched && restablecerForm.controls.nuevaContrasena.invalid"
+          >
+            <ion-input
+              id="rec-nueva-pass-input"
+              [type]="mostrarNuevaContrasena ? 'text' : 'password'"
+              autocomplete="new-password"
+              formControlName="nuevaContrasena"
+              placeholder="Mínimo 8 caracteres"
+              [maxlength]="72"
+            ></ion-input>
+            <button
+              type="button"
+              class="toggle-password-btn"
+              (click)="toggleMostrarNuevaContrasena()"
+              [attr.aria-label]="mostrarNuevaContrasena ? 'Ocultar nueva contraseña' : 'Ver nueva contraseña'"
+            >
+              <ion-icon [name]="mostrarNuevaContrasena ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+          <span class="field-hint">Mínimo 8 caracteres, incluyendo al menos una letra y un número.</span>
+          <div
+            class="field-error-message"
+            *ngIf="restablecerForm.controls.nuevaContrasena.touched && restablecerForm.controls.nuevaContrasena.errors?.['required']"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>La nueva contraseña es obligatoria.</span>
+          </div>
+          <div
+            class="field-error-message"
+            *ngIf="restablecerForm.controls.nuevaContrasena.touched && (restablecerForm.controls.nuevaContrasena.errors?.['minlength'] || restablecerForm.controls.nuevaContrasena.errors?.['maxlength'])"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>La contraseña debe tener entre 8 y 72 caracteres.</span>
+          </div>
+          <div
+            class="field-error-message"
+            *ngIf="restablecerForm.controls.nuevaContrasena.touched && !restablecerForm.controls.nuevaContrasena.errors?.['minlength'] && restablecerForm.controls.nuevaContrasena.errors?.['letraYNumero']"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>La contraseña debe incluir al menos una letra y un número.</span>
+          </div>
+        </div>
+
+        <!-- Confirmar contraseña -->
+        <div class="form-field-group">
+          <label class="field-label" for="rec-confirmar-pass-input">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+            Confirmar contraseña
+          </label>
+          <div
+            class="input-container password-input-container"
+            [class.has-error]="(restablecerForm.controls.confirmarContrasena.touched && restablecerForm.controls.confirmarContrasena.invalid) || (restablecerForm.touched && restablecerForm.errors?.['passwordsMismatch'])"
+          >
+            <ion-input
+              id="rec-confirmar-pass-input"
+              [type]="mostrarConfirmarContrasena ? 'text' : 'password'"
+              autocomplete="new-password"
+              formControlName="confirmarContrasena"
+              placeholder="Repite tu nueva contraseña"
+              [maxlength]="72"
+            ></ion-input>
+            <button
+              type="button"
+              class="toggle-password-btn"
+              (click)="toggleMostrarConfirmarContrasena()"
+              [attr.aria-label]="mostrarConfirmarContrasena ? 'Ocultar confirmación' : 'Ver confirmación'"
+            >
+              <ion-icon [name]="mostrarConfirmarContrasena ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+          <div
+            class="field-error-message"
+            *ngIf="restablecerForm.controls.confirmarContrasena.touched && restablecerForm.controls.confirmarContrasena.errors?.['required']"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>Debes confirmar tu nueva contraseña.</span>
+          </div>
+          <div
+            class="field-error-message"
+            *ngIf="restablecerForm.touched && restablecerForm.errors?.['passwordsMismatch']"
+            role="alert"
+          >
+            <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+            <span>Las contraseñas no coinciden. Verifica que ambas sean idénticas.</span>
+          </div>
+        </div>
+
+        <div class="error general-error" role="alert" *ngIf="error">
+          <ion-icon name="alert-circle" aria-hidden="true"></ion-icon>
+          <span>{{ error }}</span>
+        </div>
+
+        <ion-button
+          type="submit"
+          expand="block"
+          class="btn-recuperar-submit"
+          [disabled]="busy || restablecerForm.invalid"
+        >
+          <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+          <span *ngIf="!busy">Restablecer contraseña</span>
+          <ion-icon *ngIf="!busy" name="checkmark-circle" slot="end" aria-hidden="true"></ion-icon>
+        </ion-button>
+
+        <!-- Reenvío de token y cambio de correo -->
+        <div class="resend-section">
+          <ion-button
+            *ngIf="correoSolicitado"
+            type="button"
+            fill="outline"
+            expand="block"
+            class="btn-reenviar"
+            [disabled]="reenvioSegundos > 0 || busy || reenvioBusy"
+            (click)="reenviarToken()"
+          >
+            <ion-spinner *ngIf="reenvioBusy" name="crescent"></ion-spinner>
+            <ion-icon *ngIf="!reenvioBusy && reenvioSegundos > 0" name="time-outline" slot="start" aria-hidden="true"></ion-icon>
+            <ion-icon *ngIf="!reenvioBusy && reenvioSegundos === 0" name="refresh-outline" slot="start" aria-hidden="true"></ion-icon>
+            <span *ngIf="!reenvioBusy && reenvioSegundos > 0">
+              Reenviar token ({{ reenvioSegundos }} s)
+            </span>
+            <span *ngIf="!reenvioBusy && reenvioSegundos === 0">
+              Reenviar token
+            </span>
+          </ion-button>
+
+          <button type="button" class="link-btn" (click)="volverASolicitar()">
+            {{ correoSolicitado ? 'Usar otro correo electrónico' : 'Solicitar un nuevo token' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Enlace inferior para volver al login -->
+      <div class="login-prompt">
+        <span>¿Recordaste tu contraseña?</span>
+        <a routerLink="/login" class="login-link">
+          <span>Volver al login</span>
+          <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+        </a>
+      </div>
+    </section>
+
+    <!-- Footer seguro -->
+    <footer class="recuperar-footer">
+      <div class="security-badge">
+        <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+        <span>Token criptográfico de un solo uso</span>
+      </div>
+      <p class="footer-copy">
+        SKYWAY AIRLINES <span>•</span> PORTAL DE PASAJEROS
+      </p>
+    </footer>
+
+  </main>
+</ion-content>

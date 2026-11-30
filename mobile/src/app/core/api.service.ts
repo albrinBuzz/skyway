@@ -17,6 +17,7 @@ import {
   Pagina,
   PaseAbordar,
   Perfil,
+  RecuperacionResponse,
   RegistroRequest,
   ReservaCreada,
   ResumenReserva,
@@ -288,6 +289,24 @@ export class ApiService {
 
   registro(data: RegistroRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.base}/auth/registro`, data);
+  }
+
+  solicitarRecuperacion(correoElectronico: string): Observable<RecuperacionResponse> {
+    return this.http.post<RecuperacionResponse>(`${this.base}/auth/recuperar-contrasena`, {
+      correoElectronico
+    });
+  }
+
+  restablecerContrasena(
+    token: string,
+    nuevaContrasena: string,
+    confirmarContrasena: string
+  ): Observable<RecuperacionResponse> {
+    return this.http.post<RecuperacionResponse>(`${this.base}/auth/restablecer-contrasena`, {
+      token,
+      nuevaContrasena,
+      confirmarContrasena
+    });
   }
 
   me() {

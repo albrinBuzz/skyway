@@ -75,6 +75,12 @@ public final class MobileDtos {
     public record CambiarContrasenaRequest(
             @NotBlank @Size(max=72) String contrasenaActual,
             @NotBlank @Size(min=8,max=72) String nuevaContrasena) {}
+    public record RecuperarContrasenaRequest(@NotBlank @Email @Size(max=100) String correoElectronico) {}
+    public record RestablecerContrasenaRequest(
+            @NotBlank @Size(max=128) String token,
+            @NotBlank @Size(min=8,max=72) String nuevaContrasena,
+            @NotBlank @Size(min=8,max=72) String confirmarContrasena) {}
+    public record RecuperacionResponse(String mensaje, long segundosEsperaReenvio) {}
     public record ItemEquipajeSolicitud(
             Integer idTipoEquipaje,
             String tipo,

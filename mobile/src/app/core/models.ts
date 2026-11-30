@@ -38,6 +38,11 @@ export interface RegistroRequest {
   nacionalidad?: string;
 }
 
+export interface RecuperacionResponse {
+  mensaje: string;
+  segundosEsperaReenvio: number;
+}
+
 export interface Pagina<T> {
   contenido: T[];
   pagina: number;
