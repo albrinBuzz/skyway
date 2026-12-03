@@ -868,9 +868,15 @@ public class CambioAsientoBean implements Serializable {
     }
 
     public void confirmarCambioFinal() {
+        Logger.logInfo("🎯 [CAMBIO-ASIENTO] Iniciando confirmación final | Reserva=" + idReserva
+                + " | Cambios=" + getTotalCambiosGlobal()
+                + " | Total=" + getGranTotalAdicional()
+                + " | MetodoPago=" + idMetodoPagoSeleccionado);
+
         if (!isHayCambiosPendientes()) {
             FacesContext.getCurrentInstance().addMessage(null,
                     new FacesMessage(FacesMessage.SEVERITY_WARN, "Sin Cambios", "No hay modificaciones pendientes por confirmar."));
+            PrimeFaces.current().ajax().update("seatForm:growl");
             return;
         }
 
@@ -928,6 +934,7 @@ public class CambioAsientoBean implements Serializable {
                     asignacionesPorVuelo.clear();
                     cargarDatosVueloYAsientos();
 
+                    PrimeFaces.current().ajax().update("seatForm", "seatForm:pnlResultadoContenido");
                     PrimeFaces.current().executeScript("PF('dlgConfirmarCambio').hide(); PF('dlgResultadoCambio').show();");
                     return;
                 }
@@ -935,6 +942,14 @@ public class CambioAsientoBean implements Serializable {
 
             // CASO B: Requiere Pago en Pasarela (Ascenso de clase / diferencia tarifaria)
             session.setAttribute("SOLICITUD_CAMBIO_ASIENTO_PENDIENTE", dto);
+            session.setAttribute("CAMBIO_ASIENTO_ID_RESERVA", dto.getIdReserva());
+            if (this.idVuelo != null && !this.idVuelo.isBlank()) {
+                session.setAttribute("CAMBIO_ASIENTO_ID_VUELO", this.idVuelo);
+            }
+            if (this.idItinerario != null) {
+                session.setAttribute("CAMBIO_ASIENTO_ID_ITINERARIO", this.idItinerario);
+            }
+            session.setAttribute("CAMBIO_ASIENTO_ORIGEN", dto.getOrigen());
 
             // Determinar pasarela seleccionada
             MetodoPagoEnum metodo;
@@ -961,7 +976,7 @@ public class CambioAsientoBean implements Serializable {
 
             if (metodo == MetodoPagoEnum.PAYPAL) {
                 solicitud.setMoneda("USD");
-                double montoUsd = (double) dto.getGranTotalAdicional() / 950.0;
+                double montoUsd = Math.max(1.0, (double) dto.getGranTotalAdicional() / 950.0);
                 solicitud.setMonto(BigDecimal.valueOf(montoUsd).setScale(2, RoundingMode.HALF_UP));
                 solicitud.setReturnUrl(baseUrl + "/paypal/commit");
                 solicitud.setCancelUrl(baseUrl + "/paypal/cancel");
@@ -982,12 +997,15 @@ public class CambioAsientoBean implements Serializable {
             Logger.logInfo("🚀 [CAMBIO-ASIENTO] Redirigiendo a pasarela " + metodo + ": " + redirectUrl);
 
             fc.getExternalContext().redirect(redirectUrl);
-            fc.responseComplete();
 
         } catch (Exception e) {
             Logger.logError("Error al iniciar confirmación/pago de cambio de asiento: " + e.getMessage());
-            FacesContext.getCurrentInstance().addMessage(null,
-                    new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error de Pago", "No fue posible procesar la solicitud con la pasarela seleccionada: " + e.getMessage()));
+            FacesContext fcErr = FacesContext.getCurrentInstance();
+            if (fcErr != null) {
+                fcErr.addMessage(null,
+                        new FacesMessage(FacesMessage.SEVERITY_ERROR, "Error de Pago", "No fue posible procesar la solicitud con la pasarela seleccionada: " + e.getMessage()));
+                PrimeFaces.current().ajax().update("seatForm:growl");
+            }
         }
     }
 
