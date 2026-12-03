@@ -307,7 +307,7 @@
             }
 
             /* =========================================================
-               ESTRUCTURA DEL AVIÓN LATAM & DELTA (DINÁMICA Y REALISTA)
+               ESTRUCTURA DEL AVIÓN (DINÁMICA Y REALISTA)
                ========================================================= */
             .aircraft-scene-container {
                 display: flex;
@@ -1303,7 +1303,8 @@
                                 <div class="mt-3 d-flex flex-column gap-2">
                                     <p:commandButton value="Revisar y Confirmar (#{cambioBean.totalCambiosGlobal} Cambios)"
                                                      action="#{cambioBean.abrirDialogoConfirmacion}"
-                                                     update="dlgConfirmarForm growl"
+                                                     process="@this"
+                                                     update=":seatForm:pnlConfirmarContenido :seatForm:growl"
                                                      disabled="#{!cambioBean.hayCambiosPendientes}"
                                                      icon="pi pi-check-circle"
                                                      styleClass="ui-button-primary w-100 py-2 font-weight-bold" />
@@ -1624,7 +1625,8 @@
                                     <div class="mt-3 d-flex flex-column gap-2">
                                         <p:commandButton value="Revisar y Confirmar (#{cambioBean.totalCambiosGlobal} Cambios)"
                                                          action="#{cambioBean.abrirDialogoConfirmacion}"
-                                                         update="dlgConfirmarForm growl"
+                                                         process="@this"
+                                                         update=":seatForm:pnlConfirmarContenido :seatForm:growl"
                                                          disabled="#{!cambioBean.hayCambiosPendientes}"
                                                          icon="pi pi-check-circle"
                                                          styleClass="ui-button-primary w-100 py-2 font-weight-bold" />
@@ -1662,7 +1664,8 @@
                         <div>
                             <p:commandButton value="Confirmar"
                                              action="#{cambioBean.abrirDialogoConfirmacion}"
-                                             update="dlgConfirmarForm growl"
+                                             process="@this"
+                                             update=":seatForm:pnlConfirmarContenido :seatForm:growl"
                                              icon="pi pi-arrow-right"
                                              styleClass="ui-button-primary px-3 py-2 font-weight-bold" />
                         </div>
@@ -1670,23 +1673,20 @@
 
                 </h:panelGroup>
 
-            </h:form>
+                <!-- MODAL DE CONFIRMACIÓN MULTI-TRAMO Y AUDITORÍA -->
+                <p:dialog id="dlgConfirmarCambio"
+                          widgetVar="dlgConfirmarCambio"
+                          modal="true"
+                          responsive="true"
+                          resizable="false"
+                          draggable="false"
+                          header="Liquidación y Confirmación de Asientos"
+                          width="740"
+                          showEffect="fade"
+                          hideEffect="fade"
+                          styleClass="corporate-dialog">
 
-            <!-- MODAL DE CONFIRMACIÓN MULTI-TRAMO Y AUDITORÍA -->
-            <p:dialog id="dlgConfirmarCambio"
-                      widgetVar="dlgConfirmarCambio"
-                      modal="true"
-                      responsive="true"
-                      resizable="false"
-                      draggable="false"
-                      header="Liquidación y Confirmación de Asientos"
-                      width="740"
-                      showEffect="fade"
-                      hideEffect="fade"
-                      styleClass="corporate-dialog">
-
-                <h:form id="dlgConfirmarForm">
-                    <div class="p-3">
+                    <h:panelGroup id="pnlConfirmarContenido" layout="block" styleClass="p-3">
                         <p class="text-white-50 mb-3" style="font-size: 0.95rem; line-height: 1.5;">
                             Se procesará la reasignación para todos los tramos modificados en tu reserva.
                             Revisa el desglose antes de emitir los nuevos tickets:
@@ -1762,7 +1762,7 @@
                                     <span class="text-white-50 small">Serás redirigido de forma segura a la pasarela para completar la transacción:</span>
                                 </div>
                                 <div style="min-width: 260px;">
-                                    <p:selectOneMenu value="#{cambioBean.idMetodoPagoSeleccionado}" styleClass="w-100">
+                                    <p:selectOneMenu id="selectPasarelaCambio" value="#{cambioBean.idMetodoPagoSeleccionado}" styleClass="w-100">
                                         <f:selectItem itemLabel="Transbank Webpay Plus (Crédito / Débito)" itemValue="1" />
                                         <f:selectItem itemLabel="PayPal Express Checkout (USD)" itemValue="2" />
                                     </p:selectOneMenu>
@@ -1783,38 +1783,40 @@
                         <div class="d-flex justify-content-end gap-2">
                             <p:commandButton value="Cancelar / Seguir Modificando"
                                              icon="pi pi-times"
+                                             type="button"
                                              onclick="PF('dlgConfirmarCambio').hide(); return false;"
                                              styleClass="ui-button-secondary ui-button-outlined" />
 
                             <p:commandButton value="#{cambioBean.granTotalAdicional &gt; 0 ? 'Pagar y Confirmar Asientos' : 'Confirmar y Emitir Asientos'}"
                                              icon="#{cambioBean.granTotalAdicional &gt; 0 ? 'pi pi-external-link' : 'pi pi-check'}"
-                                             action="#{cambioBean.confirmarCambioFinal}"
-                                             process="@form"
-                                             update=":seatForm :seatForm:growl :dlgResultadoForm"
+                                             actionListener="#{cambioBean.confirmarCambioFinal}"
+                                             process=":seatForm:pnlConfirmarContenido"
+                                             update=":seatForm:growl"
+                                             disableOnAjax="false"
                                              styleClass="ui-button-primary px-4 py-2 font-weight-bold" />
                         </div>
-                    </div>
-                </h:form>
-            </p:dialog>
+                    </h:panelGroup>
+                </p:dialog>
 
-            <!-- MODAL DE FEEDBACK Y COMPROBANTE AMIGABLE DE CAMBIO DE ASIENTO -->
-            <p:dialog id="dlgResultadoCambio"
-                      widgetVar="dlgResultadoCambio"
-                      modal="true"
-                      responsive="true"
-                      resizable="false"
-                      draggable="false"
-                      visible="#{cambioBean.resultadoCambio != null}"
-                      header="Comprobante de Cambio de Asientos — SkyWay"
-                      width="750"
-                      showEffect="fade"
-                      hideEffect="fade"
-                      styleClass="corporate-dialog">
+                <!-- MODAL DE FEEDBACK Y COMPROBANTE AMIGABLE DE CAMBIO DE ASIENTO -->
+                <p:remoteCommand name="cerrarResultadoCambioRemote"
+                                 action="#{cambioBean.cerrarDialogoResultado}"
+                                 process="@this" />
+                <p:dialog id="dlgResultadoCambio"
+                          widgetVar="dlgResultadoCambio"
+                          modal="true"
+                          responsive="true"
+                          resizable="false"
+                          draggable="false"
+                          visible="#{cambioBean.resultadoCambio != null}"
+                          onHide="cerrarResultadoCambioRemote();"
+                          header="Comprobante de Cambio de Asientos — SkyWay"
+                          width="750"
+                          showEffect="fade"
+                          hideEffect="fade"
+                          styleClass="corporate-dialog">
 
-                <p:ajax event="close" listener="#{cambioBean.cerrarDialogoResultado}" />
-
-                <h:form id="dlgResultadoForm">
-                    <div class="p-3">
+                    <h:panelGroup id="pnlResultadoContenido" layout="block" styleClass="p-3">
                         <!-- ENCABEZADO AMIGABLE Y CÁLIDO -->
                         <div class="d-flex align-items-center gap-3 p-3 rounded mb-3" style="background: rgba(16, 185, 129, 0.12); border: 1px solid #10B981;">
                             <i class="pi pi-check-circle text-success" style="font-size: 2.2rem;"></i>
@@ -1915,9 +1917,9 @@
                                              action="#{cambioBean.volver}"
                                              styleClass="ui-button-primary px-4 py-2 font-weight-bold" />
                         </div>
-                    </div>
-                </h:form>
-            </p:dialog>
+                    </h:panelGroup>
+                </p:dialog>
+            </h:form>
 
             <!-- SCRIPT DE SEGURIDAD PARA APERTURA TRAS RETORNO DE PASARELA -->
             <h:panelGroup id="scriptAutoOpenResultado" rendered="#{cambioBean.resultadoCambio != null}">

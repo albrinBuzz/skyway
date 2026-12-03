@@ -110,15 +110,21 @@ public class PayPalController {
             if (cambioDto != null) {
                 Logger.logInfo("🎯 [PAYPAL] Confirmando Cambio de Asientos para Reserva ID: " + cambioDto.getIdReserva());
                 int idMetodoPagoPayPal = 2;
-                com.SkyWay.modules.reservaasiento.presentation.dto.ResultadoCambioAsientoDTO resultado = cambioAsientoProcesadorService.procesarYConfirmarCambioAsiento(cambioDto, idMetodoPagoPayPal, "PayPal Express Checkout", request);
-                session.removeAttribute("SOLICITUD_CAMBIO_ASIENTO_PENDIENTE");
+                try {
+                    com.SkyWay.modules.reservaasiento.presentation.dto.ResultadoCambioAsientoDTO resultado = cambioAsientoProcesadorService.procesarYConfirmarCambioAsiento(cambioDto, idMetodoPagoPayPal, "PayPal Express Checkout", request);
+                    session.removeAttribute("SOLICITUD_CAMBIO_ASIENTO_PENDIENTE");
 
-                if (resultado != null) {
-                    session.setAttribute("RESULTADO_CAMBIO_ASIENTO", resultado);
-                    session.setAttribute("CAMBIO_ASIENTO_STATUS", "SUCCESS");
-                    session.setAttribute("CAMBIO_ASIENTO_ID_RESERVA", cambioDto.getIdReserva());
-                    return new RedirectView("/home/cambio-asiento.xhtml");
-                } else {
+                    if (resultado != null) {
+                        session.setAttribute("RESULTADO_CAMBIO_ASIENTO", resultado);
+                        session.setAttribute("CAMBIO_ASIENTO_STATUS", "SUCCESS");
+                        session.setAttribute("CAMBIO_ASIENTO_ID_RESERVA", cambioDto.getIdReserva());
+                        return new RedirectView("/home/cambio-asiento.xhtml");
+                    } else {
+                        return new RedirectView("/home/errorPago.xhtml?reason=CAMBIO_ASIENTO_ERROR");
+                    }
+                } catch (Exception exCambio) {
+                    Logger.logError("💥 Error procesando cambio de asiento tras pago PayPal: " + exCambio.getMessage());
+                    session.removeAttribute("SOLICITUD_CAMBIO_ASIENTO_PENDIENTE");
                     return new RedirectView("/home/errorPago.xhtml?reason=CAMBIO_ASIENTO_ERROR");
                 }
             }
